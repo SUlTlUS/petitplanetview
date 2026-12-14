@@ -226,13 +226,13 @@ public final class MainActivity extends Activity implements Scene.Listener {
         library.prefs.edit().putString("selected",file).apply();refresh();
     }
     @Override public void failed(String file,String detail){
-        if(file.isEmpty()||file.equals("mugi.glb")){
+        if(file.isEmpty()||file.equals("yunguo.mpk")){
             busy.setText("未能启动渲染，请检查显卡支持");busy.setVisibility(View.VISIBLE);return;
         }
         if(!file.equals(current.file))return;
         toast("模型无法显示，请检查骨骼、贴图和格式。可长按名称移除副本。");
         Library.Item previous=library.selected();
-        if(file.equals(previous.file))previous=library.list.get(library.index("mugi.glb"));
+        if(file.equals(previous.file))previous=library.list.get(library.index("yunguo.mpk"));
         choose(previous);
     }
     private void resetCamera(){scene.yaw=-.18f;scene.pitch=scene.panX=scene.panY=0;scene.zoom=1;}
@@ -382,13 +382,15 @@ public final class MainActivity extends Activity implements Scene.Listener {
     }
     private void models(){
         Sheet s=new Sheet("选择友邻");
+        boolean hasLocal=false;
         for(Library.Item item:library.list){
+            if(item.local())hasLocal=true;
             View option=s.option(item.local()?Glyph.LEAF:Glyph.LOGO,item.name,current.file.equals(item.file),v->{s.dismiss();choose(item);});
             if(item.local())option.setOnLongClickListener(v->{s.dismiss();confirmRemove(item);return true;});
         }
         s.option(Glyph.IMPORT,"从文件导入",false,v->{s.dismiss();pick();});
         s.note("拖动旋转，双指平移或缩放，双击复位。轻触互动，长按可摸摸头。");
-        if(library.list.size()>3)s.note("长按列表中已导入的名字，可以移除本机副本。");
+        if(hasLocal)s.note("长按列表中已导入的名字，可以移除本机副本。");
         if(current.local()){
             Library.Item item=current;
             s.option(Glyph.CLOSE,"移除「"+item.name+"」",false,v->{s.dismiss();confirmRemove(item);});
@@ -397,7 +399,7 @@ public final class MainActivity extends Activity implements Scene.Listener {
     }
     private void confirmRemove(Library.Item item){
         new AlertDialog.Builder(this).setTitle("移除「"+item.name+"」？")
-            .setMessage("仅清除应用内的副本。若正在用作壁纸，桌面会切回麦芽。")
+            .setMessage("仅清除应用内的副本。若正在用作壁纸，桌面会切回云果。")
             .setPositiveButton("移除",(a,b)->{
                 library.remove(item);
                 if(current.file.equals(item.file))choose(library.selected());

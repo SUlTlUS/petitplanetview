@@ -30,16 +30,18 @@ final class Library {
             File f=new File(dir,Pack.storage(entry));
             if(!entry.isEmpty()&&f.isFile())list.add(new Item(prefs.getString(entry,"友邻"),new File(dir,entry).getPath()));
         }
-        list.add(new Item("麦芽","mugi.glb"));
-        list.add(new Item("枫糖","maple.glb"));
-        list.add(new Item("团团","tuan.glb"));
+        list.add(new Item("云果","yunguo.mpk"));
+        list.add(new Item("娜洛+手套","naluo.mpk"));
+        list.add(new Item("娜洛","naluo.mpk#1"));
+        list.add(new Item("绵朵莉","mianduoli.mpk"));
+        list.add(new Item("艾莎莎尼","aishashani.mpk"));
     }
     int index(String file){
         for(int i=0;i<list.size();i++)if(list.get(i).file.equals(file))return i;
         return 0;
     }
     Item selected(){
-        return list.get(index(prefs.getString("selected","mugi.glb")));
+        return list.get(index(prefs.getString("selected","yunguo.mpk")));
     }
     String wallpaper(){
         return list.get(index(prefs.getString("wallpaper",selected().file))).file;
@@ -57,8 +59,8 @@ final class Library {
         String key=new File(item.file).getName();
         SharedPreferences.Editor edit=prefs.edit().remove(key)
             .putString("order",prefs.getString("order","").replace(key+",",""));
-        if(item.file.equals(wallpaper()))edit.putString("wallpaper","mugi.glb");
-        if(item.file.equals(selected().file))edit.putString("selected","mugi.glb");
+        if(item.file.equals(wallpaper()))edit.putString("wallpaper","yunguo.mpk");
+        if(item.file.equals(selected().file))edit.putString("selected","yunguo.mpk");
         edit.apply();reload();
         for(Item other:list)if(f.getPath().equals(Pack.storage(other.file)))return;
         f.delete();

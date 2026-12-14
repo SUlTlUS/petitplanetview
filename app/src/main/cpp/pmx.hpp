@@ -258,12 +258,28 @@ struct Pmx {
             }
         }
         vector<vec3> blink(nv,vec3(0)),smile=blink,mouth=blink;
+        vector<vec3> corner(nv,vec3(0)),grin=blink,wa=blink,ah=blink;
         int budget=512;
         for(int i=0;i<int(morphs.size());i++){
             auto& name=morphs[i].name;
             if(name=="まばたき")expand(i,blink,1,0,budget);
-            if(name=="笑い")expand(i,smile,1,0,budget);
-            if(name=="あ")expand(i,mouth,1,0,budget);
+            else if(name=="笑い")expand(i,smile,1,0,budget);
+            else if(name=="口角上げ")expand(i,corner,1,0,budget);
+            else if(name=="にやり")expand(i,grin,1,0,budget);
+            else if(name=="ワ")expand(i,wa,1,0,budget);
+            else if(name=="あ")expand(i,ah,1,0,budget);
+        }
+        bool hasCorner=false,hasGrin=false,hasWa=false;
+        for(int i=0;i<nv;i++){
+            if(dot(corner[i],corner[i])>1e-10f)hasCorner=true;
+            if(dot(grin[i],grin[i])>1e-10f)hasGrin=true;
+            if(dot(wa[i],wa[i])>1e-10f)hasWa=true;
+        }
+        for(int i=0;i<nv;i++){
+            vec3 warm=hasCorner?corner[i]*0.38f:(hasGrin?grin[i]*0.32f:vec3(0));
+            smile[i]+=warm;
+            mouth[i]=(hasWa?wa[i]:ah[i])*0.85f;
+            base[i].p+=hasCorner?corner[i]*0.14f:(hasGrin?grin[i]*0.12f:vec3(0));
         }
         vector<Shape>().swap(morphs);
         palette.resize(bones.size());
@@ -289,119 +305,262 @@ struct Pmx {
         return vec3(.949f,1.864f,.47f);
     }
     void animate(int action,float elapsed,float t){
-        float breath=sin(t*2.57f),gaze=sin(t*1.06f);
-        float nod=2.f*breath,look=5.5f*gaze,tilt=2.1f*sin(t*1.57f);
-        float lean=1.16f*gaze,arms=1.5f*breath,wave=0,elbow=0,wrist=0,spin=0;
-        float curled=1.f,leg=0.f;
-        // A brief glance and an ear twitch break the idle cycle.
-        float idle=fmod(t,11.f);
-        float attention=(smoothstep(4.2f,4.8f,idle)-smoothstep(5.95f,6.7f,idle));
-        if(action<0){
-            look+=10.f*attention;
-            tilt+=6.f*attention;
-            nod-=3.f*attention;
-        }
-        jump=0;float vertical=1.f+.006f*breath;
-        float shut=1-smoothstep(.02f,.119f,abs(fmod(t,3.23f)-1.54f));
-        float happy=0,open=0,pat=0,rest=0,reach=0,offer=0;
+        for(auto& b:bones)b.local=mat4(1);
         auto ease=[&](float a,float b){return smoothstep(a,b,elapsed);};
-        if(action==1){
-            float f=ease(0,.395f)*(1-ease(1.57f,2.02f));
-            tilt+=f*9;lean+=f*4;curled=1.f-f;
-            wave=f*(72+6*sin(elapsed*11));elbow=f*(53+11*sin(elapsed*11));
-            wrist=15*f*sin(elapsed*11);open=f*.38f;
-        }else if(action==2){
-            float u=clamp((elapsed-.19f)/.67f,0.f,1.f);
-            jump=2.17f*u*(1-u);
-            float f=ease(.115f,.4f)*(1-ease(.79f,1.12f));
-            arms+=f*105;nod-=f*6;open=f*.62f;happy=f;leg=jump*42;curled=1.f-f;
-            vertical-=.069f*(ease(0,.145f)-ease(.145f,.27f))+.07f*(ease(.81f,.94f)-ease(.94f,1.14f));
-        }else if(action==3){
-            float f=ease(0,.38f)*(1-ease(1.21f,1.65f));
-            arms+=46*f;leg=16*f;curled=1.f-.7f*f;spin=360*ease(.11f,1.49f)-19*(ease(0,.18f)-ease(.18f,.47f));
-            jump=.145f*f;tilt-=7*f;
-        }else if(action==4){
-            float f=ease(0,.65f)*(1-ease(3.43f,4.1f));
-            tilt-=15*f;nod+=f*(13-3*breath);shut=mix(shut,1.f,f);
-            lean-=5*f;look*=1-f;vertical-=.039f*f;rest=f;
-        }else if(action==5){
-            pat=ease(0,.31f)*(1-ease(1.38f,1.78f));
-            happy=pat;open=pat*.26f;
-            nod-=pat*(5.5f+2.9f*cos(elapsed*9.54f));
-            tilt+=pat*9.15f*sin(elapsed*8.44f-.311f);
-            lean+=pat*2.78f*sin(elapsed*8.44f-.73f);
-            vertical-=.027f*pat;arms+=pat*7.3f;
-        }else if(action==6){
-            reach=ease(.33f,1.24f)*(1-ease(3.52f,4.44f));
-            offer=reach*(1-ease(2.983f,3.75f));
-            float focus=ease(0,.486f)*(1-ease(3.946f,4.7f));
-            float release=ease(3.052f,3.51f)*(1-ease(3.58f,4.38f));
-            look=mix(look,-14.f+38.f*ease(.24f,1.36f)+7*release-42.f*ease(3.49f,4.36f),focus);
-            nod=mix(nod,-10.f+22*offer-6*release,focus);
-            tilt+=7.13f*offer-3.8f*release;
-            lean-=3.87f*focus;wave=47.f*reach+release*15.f;
-            elbow=reach*36.f;wrist=-reach*7.f+release*13.f;
-            curled=1.f-.64f*reach;open=.215f*focus;
-            happy=.97f*(ease(2.19f,2.55f)-ease(2.74f,3.02f));
+        auto bell=[&](float a,float b,float c,float d){return ease(a,b)*(1.f-ease(c,d));};
+        auto pulse=[&](float phase,float center,float width){
+            return 1.f-smoothstep(width*.18f,width,abs(phase-center));
+        };
+
+        // Layered organic breathing + gentle asymmetric weight sway
+        float breath=sin(t*1.92f),breath2=sin(t*1.92f-.55f);
+        float sway=sin(t*.86f),sway2=cos(t*.53f);
+        float gaze=sin(t*.74f)+.35f*sin(t*1.63f+1.1f);
+        float nod=1.8f*breath,look=4.6f*gaze,tilt=2.2f*sway+.9f*sin(t*1.37f);
+        float eyeYaw=4.2f*sin(t*.74f+.45f)+2.4f*sin(t*2.1f),eyePitch=1.2f*sin(t*1.15f);
+        float waistYaw=1.6f*sway,waistLean=1.4f*sway2;
+        float chestNod=1.3f*breath2,chestYaw=1.9f*sway,chestTilt=-1.5f*sway;
+        float shoulderL=1.4f*breath2,shoulderR=1.4f*breath2;
+        float armFwdL=9.f,armFwdR=9.f;
+        float armYawL=-10.f,armYawR=10.f;
+        float armDownL=-45.f+1.8f*breath2,armDownR=45.f-1.8f*breath2;
+        float elbowL=14.f+2.5f*breath2,elbowR=14.f+2.5f*breath2;
+        float elbowYawL=-12.f,elbowYawR=12.f;
+        float wristPitchL=0.f,wristPitchR=0.f;
+        float wristYawL=7.f,wristYawR=-7.f;
+        float wristRollL=-5.f,wristRollR=5.f;
+        float curlL=.68f,curlR=.68f,indexCurlL=.52f,indexCurlR=.52f;
+        float legL=0.f,legR=0.f,kneeL=0.f,kneeR=0.f,ankleL=0.f,ankleR=0.f;
+        float hipSway=1.1f*sway,spin=0.f;
+        jump=0.f;
+        float vertical=1.f+.007f*breath;
+
+        // Non-metronomic blink cycle (7.6s): natural single blink + occasional double blink
+        float bCycle=fmod(t,7.6f);
+        float shut=std::max(pulse(bCycle,1.45f,.115f),
+                            std::max(pulse(bCycle,4.85f,.105f),pulse(bCycle,5.20f,.105f)));
+        float happy=0.f,open=0.f,pat=0.f,rest=0.f,reach=0.f,offer=0.f;
+
+        // Periodic curious idle micro-expression & head tilt (9.8s cycle)
+        float idle=fmod(t,9.8f);
+        float attention=smoothstep(3.6f,4.35f,idle)-smoothstep(6.2f,7.25f,idle);
+        if(action<0){
+            look+=11.f*attention;
+            tilt+=7.5f*attention;
+            nod-=3.2f*attention;
+            eyeYaw+=6.5f*attention;
+            eyePitch-=2.2f*attention;
+            happy+=.16f*attention;
         }
-        turn("頭",nod,look,tilt);turn("上半身",0,1.9f*gaze,lean);
-        // A single eartip twitch during a glance. Jump and landing vary the
-        // sign of an exponentially damped impulse, keeping secondary motion
-        // continuous independent of the frame rate.
+
+        if(action==1){
+            // Wave: joyful shoulder lift, warm head tilt, delayed elbow/wrist wave
+            float f=bell(0.f,.36f,1.58f,2.02f);
+            float w=sin(elapsed*10.5f-.55f);
+            chestTilt+=f*4.5f;chestYaw-=f*6.f;
+            tilt+=f*10.5f;look+=f*4.f;nod-=f*3.f;
+            eyeYaw-=f*3.f;eyePitch-=f*1.5f;
+            shoulderL+=f*15.f;shoulderR-=f*3.f;
+            armFwdL+=f*10.f;armDownL+=f*(78.f+8.f*sin(elapsed*10.5f));armYawL-=f*14.f;
+            elbowL+=f*(48.f+13.f*w);
+            wristPitchL-=f*(28.f+8.f*w);wristRollL+=f*(18.f*w);
+            armDownR-=f*5.f;elbowR+=f*6.f;
+            curlL=mix(curlL,.18f,f);indexCurlL=mix(indexCurlL,.12f,f);
+            happy=.58f*f;open=.36f*f;
+        }else if(action==2){
+            // Jump: crouch anticipation, asymmetric leg tuck, wide joyful arms, soft landing
+            float prep=bell(0.f,.14f,.14f,.24f);
+            float u=clamp((elapsed-.19f)/.68f,0.f,1.f);
+            jump=2.24f*u*(1.f-u);
+            float air=bell(.13f,.36f,.80f,1.08f);
+            float land=bell(.82f,.95f,.95f,1.18f);
+            vertical-=.078f*prep+.064f*land;
+            chestNod+=11.f*prep-7.f*air+6.f*land;
+            nod+=8.f*prep-9.f*air+4.f*land;
+            eyePitch-=5.5f*air;
+            shoulderL+=16.f*air-4.f*prep;shoulderR+=16.f*air-4.f*prep;
+            armFwdL+=14.f*prep-4.f*air;armFwdR+=14.f*prep-4.f*air;
+            armDownL+=104.f*air-14.f*prep;armDownR-=104.f*air-14.f*prep;
+            elbowL+=12.f*prep+8.f*air;elbowR+=12.f*prep+8.f*air;
+            legL=22.f*prep+34.f*air+14.f*land;
+            legR=22.f*prep+22.f*air+14.f*land;
+            kneeL=42.f*prep+68.f*air+28.f*land;
+            kneeR=42.f*prep+44.f*air+28.f*land;
+            ankleL=-16.f*prep+28.f*air-10.f*land;
+            ankleR=-16.f*prep+22.f*air-10.f*land;
+            curlL=mix(curlL,.15f,air);curlR=mix(curlR,.15f,air);
+            indexCurlL=mix(indexCurlL,.10f,air);indexCurlR=mix(indexCurlR,.10f,air);
+            happy=.92f*air;open=.56f*air;
+        }else if(action==3){
+            // Spin: anticipation twist, 360 turn with head spotting, dance pose
+            float prep=bell(0.f,.14f,.18f,.38f);
+            float f=bell(.06f,.38f,1.22f,1.68f);
+            float spot=sin(clamp((elapsed-.14f)/1.36f,0.f,1.f)*3.14159f);
+            spin=360.f*ease(.12f,1.48f)-20.f*prep;
+            jump=.15f*f;
+            chestYaw+=14.f*prep-10.f*spot;
+            look+=18.f*prep-22.f*spot;
+            eyeYaw+=6.f*prep-9.f*spot;
+            tilt-=8.f*f;
+            shoulderL+=11.f*f;shoulderR+=9.f*f;
+            armDownL+=56.f*f;armDownR-=44.f*f;
+            armFwdL+=14.f*f;armFwdR-=4.f*f;
+            elbowL+=16.f*f;elbowR+=24.f*f;
+            legR=20.f*f;kneeR=36.f*f;ankleR=22.f*f;
+            curlL=mix(curlL,.22f,f);curlR=mix(curlR,.26f,f);
+            indexCurlL=mix(indexCurlL,.12f,f);indexCurlR=mix(indexCurlR,.14f,f);
+            happy=.76f*f;open=.26f*f;
+        }else if(action==4){
+            // Nap: cozy forward droop, heavy eyelids, slow nodding, gentle startle wake-up
+            float f=bell(0.f,.70f,3.42f,4.10f);
+            float wake=bell(3.18f,3.44f,3.62f,3.98f);
+            rest=f*(1.f-.65f*wake);
+            chestNod+=6.5f*rest;waistLean-=4.5f*rest;
+            tilt-=14.f*rest;nod+=rest*(13.5f-2.8f*breath)-9.f*wake;
+            look*=1.f-f;
+            eyePitch+=6.f*f*(1.f-wake);
+            float drowsy=smoothstep(.42f,1.05f,elapsed)*(1.f-smoothstep(3.25f,3.55f,elapsed));
+            float flutter=.5f+.5f*sin(elapsed*6.2f);
+            shut=mix(shut,clamp(.58f+.42f*smoothstep(.95f,1.45f,elapsed)+.16f*(1.f-flutter)*drowsy,0.f,1.f),f*(1.f-wake));
+            shoulderL-=8.5f*rest;shoulderR-=8.5f*rest;
+            armFwdL-=4.f*rest;armFwdR-=4.f*rest;
+            armDownL-=5.f*rest;armDownR+=5.f*rest;
+            elbowL+=10.f*rest;elbowR+=10.f*rest;
+            vertical-=.038f*rest;
+        }else if(action==5){
+            // Pet: affectionate soft nuzzle sway, happy shrug, warm full smile
+            pat=bell(0.f,.34f,1.38f,1.78f);
+            happy=pat;open=.25f*pat;
+            float nuzzle=sin(elapsed*5.2f-.35f);
+            chestNod-=3.5f*pat;chestTilt+=3.5f*pat*nuzzle;
+            nod-=pat*(6.f+2.4f*cos(elapsed*5.6f));
+            tilt+=pat*9.5f*nuzzle;
+            look+=pat*4.5f*sin(elapsed*2.8f);
+            eyePitch-=4.f*pat;
+            shoulderL+=7.5f*pat;shoulderR+=7.5f*pat;
+            armDownL+=9.f*pat;armDownR-=9.f*pat;
+            elbowL+=12.f*pat;elbowR+=12.f*pat;
+            vertical-=.024f*pat;
+        }else if(action==6){
+            // Butterfly: active eye + neck + head tracking, left hand perch, right hand wonder
+            reach=bell(.33f,1.24f,3.52f,4.44f);
+            offer=reach*(1.f-ease(2.983f,3.75f));
+            float focus=bell(0.f,.486f,3.946f,4.7f);
+            float release=bell(3.052f,3.51f,3.58f,4.38f);
+            float trackYaw=-14.f+38.f*ease(.24f,1.36f)+7.f*release-42.f*ease(3.49f,4.36f);
+            float trackPitch=-10.f+22.f*offer-6.f*release;
+            look=mix(look,trackYaw,focus);
+            nod=mix(nod,trackPitch,focus);
+            eyeYaw=mix(eyeYaw,clamp(trackYaw*.32f,-9.f,9.f),focus);
+            eyePitch=mix(eyePitch,clamp(trackPitch*.35f,-7.f,7.f),focus);
+            tilt+=7.13f*offer-3.8f*release;
+            chestYaw+=6.f*reach;chestNod-=3.f*offer;
+            shoulderL+=11.f*reach;shoulderR+=4.f*offer;
+            armDownL+=48.f*reach+15.f*release;armFwdL+=14.f*reach;armYawL-=11.f*reach;
+            elbowL+=36.f*reach;wristPitchL+=8.2f*reach-8.6f*release;wristRollL+=13.f*release-7.f*reach;
+            armDownR-=18.f*offer;armFwdR+=18.f*offer;elbowR+=34.f*offer;
+            curlL=mix(curlL,.28f,reach);indexCurlL=mix(indexCurlL,0.f,reach);
+            curlR=mix(curlR,.42f,offer);
+            open=.22f*focus;
+            happy=.96f*(ease(2.10f,2.52f)-ease(2.78f,3.20f))+.28f*offer;
+        }
+
+        // Spine S-curve & head-neck lag distribution
+        turn("腰",0,waistYaw*.5f,hipSway);
+        turn("上半身",waistLean,waistYaw,hipSway*.45f);
+        turn("上半身2",chestNod,chestYaw,chestTilt);
+        turn("首",nod*.36f,look*.36f,tilt*.36f);
+        turn("頭",nod*.64f,look*.64f,tilt*.64f);
+        turn("左目",eyePitch,eyeYaw,0);
+        turn("右目",eyePitch,eyeYaw,0);
+
+        // Secondary motion drivers (ear twitch, landing impulse, spin centrifugal trail)
         float twitch=action<0?sin(17.f*(idle-4.32f))*
-            (smoothstep(4.32f,4.46f,idle)-smoothstep(4.61f,4.97f,idle)):0;
+            (smoothstep(4.32f,4.46f,idle)-smoothstep(4.61f,4.97f,idle)):0.f;
         auto impulse=[&](float start){
             float u=std::max(0.f,elapsed-start);
             return std::exp(-6.2f*u)*sin(u*18.6f);
         };
-        float spring=action==2?(impulse(.157f)-impulse(.839f))*(1-ease(1.24f,1.35f)):0.f;
+        float spring=action==2?(impulse(.157f)-impulse(.839f))*(1.f-ease(1.24f,1.35f)):0.f;
         float trail=action==3?(ease(.12f,.69f)-ease(.92f,1.59f)):0.f;
         float pace=1.f-rest*.84f;
-        float wag=pace*(16.f*sin(t*3)+pat*12.f*sin(12.3f*elapsed));
+        float wag=pace*(17.f*sin(t*2.8f)+pat*14.f*sin(10.5f*elapsed));
+
         turn("Tail",0,wag,0);
-        turn("Tail_B_A01_1",spring*8,wag,0);
-        turn("Tail_B_A02_1",3*breath,7*pace*sin(t*3-.46f),0);
-        turn("Tail_B_A03_1",2*breath,5*pace*sin(t*3-.86f),0);
-        turn("lingdang",2.3f*breath+spring*17,0,-tilt*.61f+trail*11.f);
-        turn("前发",1.5f*breath+spring*5,0,0);
-        turn("发up",0,gaze*2,0);
+        turn("Tail2",2.f*breath,wag*.65f,0);
+        turn("Tail_B_A01_1",spring*8.f,wag,0);
+        turn("Tail_B_A01_2",spring*6.f,wag*.75f,0);
+        turn("Tail_B_A01_3",2.5f*breath,wag*.55f,0);
+        turn("Tail_B_A02_1",3.f*breath,7.f*pace*sin(t*2.8f-.46f),0);
+        turn("Tail_B_A02_2",2.f*breath,5.f*pace*sin(t*2.8f-.82f),0);
+        turn("Tail_B_A03_1",2.f*breath,5.f*pace*sin(t*2.8f-.86f),0);
+        turn("lingdang",2.3f*breath+spring*17.f,0,-tilt*.61f+trail*11.f);
+        turn("前发",1.8f*breath+spring*6.f,0,-tilt*.22f);
+        turn("前发2",1.4f*sin(t*1.92f-.6f)+spring*5.f,0,0);
+        turn("后发",2.4f*breath2+spring*8.f+trail*7.f,0,-tilt*.35f);
+        turn("后发2",2.2f*sin(t*1.92f-.8f)+spring*6.f+trail*6.f,0,0);
+        turn("发up",1.5f*breath,gaze*2.f,0);
+        turn("Hair_CB_A01",2.2f*breath2+spring*8.f+trail*9.f,0,-tilt*.3f);
+        turn("Hair_CF_A01",1.6f*breath2+spring*5.f,0,-tilt*.25f);
+        turn("fagu",1.f*breath,0,-tilt*.2f);
+
         for(int s:{-1,1}){
-            string prefix=s==1?"左":"右";
-            turn(prefix+"腕",-8,-s*(11.f+(s>0?wave*.185f+11.f*reach:0)),s*(-46+arms+(s>0?wave:0)));
-            turn(prefix+"ひじ",0,-s*13,s*(s>0?elbow:0));
-            float relax=s>0?curled:(action==1?1.f:curled);
-            turn(prefix+"手首",s>0?-wave*.57f+35.f*reach:0,s*8,s*((s>0?wrist:0)-6.f*relax));
-            for(const string finger:{"人指","中指","小指","薬指"}){
-                float curl=relax;
-                if(action==6)curl=s<0?1.f:(finger=="人指"?1.f-reach:1.f-.25f*reach);
-                turn(prefix+finger+"１",0,0,-s*23*curl);
-                turn(prefix+finger+"２",0,0,-s*36*curl);
-                turn(prefix+finger+"３",0,0,-s*14*curl);
+            bool left=s>0;
+            string prefix=left?"左":"右";
+            turn(prefix+"肩",0,0,s*(left?shoulderL:shoulderR));
+            turn(prefix+"腕",-(left?armFwdL:armFwdR),left?armYawL:armYawR,left?armDownL:armDownR);
+            turn(prefix+"ひじ",0,left?elbowYawL:elbowYawR,s*(left?elbowL:elbowR));
+            turn(prefix+"手首",left?wristPitchL:wristPitchR,left?wristYawL:wristYawR,left?wristRollL:wristRollR);
+
+            float baseCurl=left?curlL:curlR;
+            float idxCurl=left?indexCurlL:indexCurlR;
+            for(const string finger:{"人指","中指","薬指","小指"}){
+                float curl=baseCurl;
+                if(finger=="人指")curl=idxCurl;
+                else if(finger=="中指")curl=baseCurl*.86f;
+                else if(finger=="薬指")curl=baseCurl*1.04f;
+                else if(finger=="小指")curl=baseCurl*1.16f;
+                turn(prefix+finger+"１",0,0,-s*25.f*curl);
+                turn(prefix+finger+"２",0,0,-s*38.f*curl);
+                turn(prefix+finger+"３",0,0,-s*16.f*curl);
             }
-            turn(prefix+"親指１",0,14*s*relax,-s*9*relax);
-            if(s<0){
-                turn(prefix+"足",-leg*.49f,0,0);
-                turn(prefix+"足D",-leg*.49f,0,0);
-                turn(prefix+"ひざ",leg*1.7f,0,0);
-                turn(prefix+"ひざD",leg*1.7f,0,0);
-            }
-            float tips=pace*(1.8f*breath+(s>0?9.f:3.4f)*twitch+6*jump)+spring*11.f;
-            float sway=pace*2.24f*sin(t*2.57f-.76f)+tilt*.52f+pat*2.53f*sin(elapsed*8.44f);
-            turn(s>0?"EarS_L_A01":"EarS_R_A01",2.3f*spring,0,s*(tips-12.f*rest-7.f*pat));
-            turn(s>0?"HairS_L_A01":"HairS_R_A01",4.f*spring,-12.f*trail,sway+4.f*s*spring);
-            turn(s>0?"Earl ":"M-Earl ",1.32f*breath+spring*6,-trail*5.8f,
-                 s*(2.92f+tips*.52f+trail*5.4f)-tilt*.34f);
-            turn(s>0?"耳.L":"耳.R",2.3f*spring,0,s*(tips*.81f-rest*9.f-pat*5.f));
-            turn(s>0?"maoqiu L":"maoqiu R",spring*12,trail*-7.5f,-tilt*.68f+s*2.9f*breath);
+            turn(prefix+"親指１",0,14.f*s*baseCurl,-s*9.f*baseCurl);
+            turn(prefix+"親指２",0,8.f*s*baseCurl,-s*12.f*baseCurl);
+
+            float leg=left?legL:legR,knee=left?kneeL:kneeR,ankle=left?ankleL:ankleR;
+            turn(prefix+"足",-leg,0,0);
+            turn(prefix+"足D",-leg,0,0);
+            turn(prefix+"ひざ",knee,0,0);
+            turn(prefix+"ひざD",knee,0,0);
+            turn(prefix+"足首",ankle,0,0);
+            turn(prefix+"足首D",ankle,0,0);
+
+            float tips=pace*(2.f*breath+(left?9.5f:3.6f)*twitch+6.f*jump)+spring*11.f;
+            float swayHair=pace*2.5f*sin(t*1.92f-.76f)+tilt*.55f+pat*2.6f*sin(elapsed*5.2f);
+            turn(left?"EarS_L_A01":"EarS_R_A01",2.3f*spring,0,s*(tips-12.f*rest-7.f*pat));
+            turn(left?"EarS_L_A02":"EarS_R_A02",2.8f*sin(t*1.92f-.45f)+3.f*spring,0,s*(tips*.75f-6.f*rest));
+            turn(left?"HairS_L_A01":"HairS_R_A01",4.f*spring,-12.f*trail,swayHair+4.f*s*spring);
+            turn(left?"HairS_L_A02":"HairS_R_A02",3.f*sin(t*1.92f-.7f)+4.5f*spring,-9.f*trail,swayHair*.8f);
+            turn(left?"HairS_L_A03":"HairS_R_A03",2.5f*sin(t*1.92f-1.1f)+3.5f*spring,-6.f*trail,swayHair*.6f);
+            turn(left?"Hair_L_A01":"Hair_R_A01",2.5f*spring,-6.f*trail,swayHair*.7f);
+            turn(left?"发L":"发R",2.5f*spring,-8.f*trail,swayHair*.8f);
+            turn(left?"发L2":"发R2",2.f*sin(t*1.92f-.8f)+2.5f*spring,-6.f*trail,swayHair*.6f);
+            turn(left?"Earl ":"M-Earl ",1.4f*breath+spring*6.f,-trail*5.8f,
+                 s*(3.f+tips*.55f+trail*5.4f)-tilt*.35f);
+            turn(left?"耳.L":"耳.R",2.3f*spring,0,s*(tips*.82f-rest*9.f-pat*5.5f));
+            turn(left?"maoqiu L":"maoqiu R",spring*12.f,trail*-7.5f,-tilt*.68f+s*2.9f*breath);
+            turn(left?"maoqiu L2":"maoqiu R2",spring*9.f,trail*-5.f,-tilt*.45f+s*2.2f*sin(t*1.92f-.6f));
             turn(prefix+"Ear1",spring*5.f,0,s*(tips-12.4f*rest-8.f*pat));
-            turn(prefix+"Ear2",spring*4.f,0,s*(tips*.45f-6.5f*rest));
-            // Paired chains share the base movement with a phase lag at the ends.
+            turn(prefix+"Ear2",spring*4.f+1.5f*sin(t*1.92f-.5f),0,s*(tips*.52f-6.5f*rest));
+            turn(prefix+"Ear3",spring*3.f+1.2f*sin(t*1.92f-.9f),0,s*(tips*.35f-4.f*rest));
+            turn(prefix+"FurA1",1.8f*breath+spring*4.f,-5.f*trail,swayHair*.5f);
+            turn(prefix+"FurA2",1.5f*sin(t*1.92f-.6f)+spring*3.f,-4.f*trail,swayHair*.4f);
             if(named.count("Tail1.001")){
                 for(int i=1;i<=5;i++){
-                    float follow=t*2.57f-.41f*i;
-                    string name="Tail"+std::to_string(i)+(s>0?"":".001");
-                    turn(name,.91f*sin(follow)+3.16f*spring,-4.81f*trail,
-                        s*(.85f*cos(follow)+1.51f*spring+3.06f*trail)-sway*.23f);
+                    float follow=t*2.1f-.45f*i;
+                    string name="Tail"+std::to_string(i)+(left?"":".001");
+                    turn(name,1.1f*sin(follow)+3.2f*spring,-4.8f*trail,
+                        s*(.95f*cos(follow)+1.6f*spring+3.1f*trail)-swayHair*.24f);
                 }
             }
         }
@@ -410,7 +569,7 @@ struct Pmx {
             b.global=b.parent<0?b.local:bones[b.parent].global*b.local;
             palette[i]=b.global;
         }
-        expression=vec3(shut*(1-happy),happy,open);
+        expression=vec3(shut*(1.f-happy*.82f),happy,open);
         transform=translate(mat4(1),vec3(0,jump,0))*rotate(mat4(1),radians(spin),vec3(0,1,0))
                   *scale(mat4(1),vec3(1,vertical,1))*fit;
     }

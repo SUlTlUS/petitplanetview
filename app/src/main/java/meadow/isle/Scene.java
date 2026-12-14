@@ -157,8 +157,8 @@ final class Scene implements SurfaceHolder.Callback {
                 }catch(RuntimeException ex){
                     if(usingVulkan){recover(ex);return;}
                     rejected=path;exception(path,ex);
-                    if(loaded.isEmpty()&&!path.equals("mugi.glb")){
-                        if(path.equals(target))target="mugi.glb";
+                    if(loaded.isEmpty()&&!path.equals("yunguo.mpk")){
+                        if(path.equals(target))target="yunguo.mpk";
                         wake();
                         return;
                     }
