@@ -1,4 +1,0 @@
-/workspace/scratch/tools/cmake/3.22.1/bin/ninja \
-  -C \
-  /workspace/StarMeadow/app/.cxx/Debug/3jn3l4h3/x86_64 \
-  meadow

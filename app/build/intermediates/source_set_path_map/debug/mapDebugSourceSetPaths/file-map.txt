@@ -1,7 +1,0 @@
-meadow.isle.app-pngs-0 /workspace/StarMeadow/app/build/generated/res/pngs/debug
-meadow.isle.app-resValues-1 /workspace/StarMeadow/app/build/generated/res/resValues/debug
-meadow.isle.app-packageDebugResources-2 /workspace/StarMeadow/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-meadow.isle.app-packageDebugResources-3 /workspace/StarMeadow/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-meadow.isle.app-debug-4 /workspace/StarMeadow/app/build/intermediates/merged_res/debug/mergeDebugResources
-meadow.isle.app-debug-5 /workspace/StarMeadow/app/src/debug/res
-meadow.isle.app-main-6 /workspace/StarMeadow/app/src/main/res

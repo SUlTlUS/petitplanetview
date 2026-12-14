@@ -1,0 +1,49 @@
+# Gradle & Android build outputs
+.gradle/
+build/
+**/build/
+captures/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Native / NDK / CMake build outputs
+.cxx/
+.externalNativeBuild/
+obj/
+compile_commands.json
+*.o
+*.so
+*.a
+
+# Python caches (tools/)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Keystores & local environment
+*.jks
+*.keystore
+*.keystore.base64
+.env
+.env.*
+!.env.example
+
+# IDE & editor files
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

@@ -1,7 +1,0 @@
-[
-{
-  "directory": "/workspace/StarMeadow/app/.cxx/Debug/3jn3l4h3/arm64-v8a",
-  "command": "/workspace/scratch/tools/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android26 --sysroot=/workspace/scratch/tools/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/sysroot -Dmeadow_EXPORTS -I/workspace/StarMeadow/app/src/main/cpp/../../../../vendor -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security   -fno-limit-debug-info  -fPIC -O2 -fvisibility=hidden -o CMakeFiles/meadow.dir/entry.cpp.o -c /workspace/StarMeadow/app/src/main/cpp/entry.cpp",
-  "file": "/workspace/StarMeadow/app/src/main/cpp/entry.cpp"
-}
-]
