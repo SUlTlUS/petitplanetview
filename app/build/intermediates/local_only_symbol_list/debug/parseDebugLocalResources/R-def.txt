@@ -1,0 +1,11 @@
+R_DEF: Internal format may change without notice
+local
+drawable bay
+drawable garden
+drawable ic_island
+drawable moon
+drawable studio
+string app_name
+string description
+style AppTheme
+xml wallpaper

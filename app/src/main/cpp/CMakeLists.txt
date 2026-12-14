@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(StarMeadow LANGUAGES CXX)
+add_library(meadow SHARED entry.cpp)
+target_include_directories(meadow PRIVATE ../../../../vendor)
+target_compile_features(meadow PRIVATE cxx_std_17)
+target_compile_options(meadow PRIVATE -O2 -fvisibility=hidden)
+target_link_options(meadow PRIVATE -Wl,-z,max-page-size=16384)
+target_link_libraries(meadow PRIVATE GLESv3 vulkan android log)

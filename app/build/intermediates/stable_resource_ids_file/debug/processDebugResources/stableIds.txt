@@ -1,0 +1,9 @@
+meadow.isle:xml/wallpaper = 0x7f040000
+meadow.isle:string/description = 0x7f020001
+meadow.isle:string/app_name = 0x7f020000
+meadow.isle:drawable/studio = 0x7f010004
+meadow.isle:drawable/moon = 0x7f010003
+meadow.isle:drawable/ic_island = 0x7f010002
+meadow.isle:drawable/garden = 0x7f010001
+meadow.isle:style/AppTheme = 0x7f030000
+meadow.isle:drawable/bay = 0x7f010000

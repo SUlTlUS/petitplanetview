@@ -1,0 +1,26 @@
+[
+    {
+        "merged": "meadow.isle.app-debug-4:/drawable-nodpi_moon.png.flat",
+        "source": "meadow.isle.app-main-6:/drawable-nodpi/moon.png"
+    },
+    {
+        "merged": "meadow.isle.app-debug-4:/xml_wallpaper.xml.flat",
+        "source": "meadow.isle.app-main-6:/xml/wallpaper.xml"
+    },
+    {
+        "merged": "meadow.isle.app-debug-4:/drawable-nodpi_bay.png.flat",
+        "source": "meadow.isle.app-main-6:/drawable-nodpi/bay.png"
+    },
+    {
+        "merged": "meadow.isle.app-debug-4:/drawable-nodpi_garden.png.flat",
+        "source": "meadow.isle.app-main-6:/drawable-nodpi/garden.png"
+    },
+    {
+        "merged": "meadow.isle.app-debug-4:/drawable-nodpi_studio.png.flat",
+        "source": "meadow.isle.app-main-6:/drawable-nodpi/studio.png"
+    },
+    {
+        "merged": "meadow.isle.app-debug-4:/drawable_ic_island.xml.flat",
+        "source": "meadow.isle.app-main-6:/drawable/ic_island.xml"
+    }
+]
